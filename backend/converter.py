@@ -111,9 +111,10 @@ def convert_single(
                 "yt-dlp",
                 "--js-runtimes", r"node:C:\Users\nacho\anaconda3\node.exe",
                 "--remote-components", "ejs:github",
+                "--no-playlist",  # watch?v=...&list=... links would otherwise pull the whole playlist/Mix
                 "-x",
                 "--audio-format", "mp3",
-                "--postprocessor-args", "ffmpeg:-acodec mp3_mf",
+                "--audio-quality", "320K",  # yt-dlp's default libmp3lame; mp3_mf ignored bitrate and was stuck at 128k
                 "--ffmpeg-location", ffmpeg_path,
                 "-o", output_template,
                 "--print", "after_move:filepath",
@@ -123,6 +124,10 @@ def convert_single(
             ],
             capture_output=True,
             text=True,
+            # Windows pipes default to cp1252: accented titles came back mangled and the file path never matched
+            encoding="utf-8",
+            errors="replace",
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
             timeout=300  # 5 minutes timeout
         )
         
@@ -173,11 +178,12 @@ def convert_single(
             files = [f for f in os.listdir(output_dir) if f.startswith(file_id)]
             if files:
                 filepath = os.path.join(output_dir, files[0])
+                title = files[0][37:-4]
             else:
                 return {
                     'id': file_id,
                     'filename': '',
-                    'title': title,
+                    'title': title or input_text,
                     'size': None,
                     'duration': duration,
                     'success': False,

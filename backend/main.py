@@ -195,10 +195,7 @@ async def download_file(file_id: str):
         return FileResponse(
             path=filepath,
             media_type="audio/mpeg",
-            filename=display_filename,
-            headers={
-                "Content-Disposition": f'attachment; filename="{display_filename}"'
-            }
+            filename=display_filename,  # Starlette builds an RFC 5987 header, so non-latin-1 titles don't crash
         )
         
     except HTTPException:
